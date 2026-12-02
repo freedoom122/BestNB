@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BestNB — Random Number Generator</title>
+<meta name="description" content="BestNB draws a random integer from a range you set, minus any numbers you exclude.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2316150f'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' fill='%23f4f1ea' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --paper:#f4f1ea;
+    --paper-2:#ebe7dc;
+    --ink:#16150f;
+    --ink-soft:#57534a;
+    --rule:#c9c3b3;
+    --accent:#c5331b;
+    --accent-ink:#fdfbf6;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono","Consolas","Liberation Mono",monospace;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--serif);
+    font-size:17px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      linear-gradient(90deg, transparent 0 49.94%, rgba(22,21,15,.035) 49.94% 50.06%, transparent 50.06%);
+  }
+
+  .wrap{
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 32px 96px;
+  }
+
+  /* masthead */
+  header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:24px;
+    padding:34px 0 18px;
+    border-bottom:1px solid var(--ink);
+  }
+  .wordmark{
+    font-family:var(--serif);
+    font-weight:700;
+    font-size:30px;
+    letter-spacing:-.02em;
+    margin:0;
+    line-height:1;
+  }
+  .wordmark em{
+    font-style:normal;
+    color:var(--accent);
+  }
+  .tagline{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    text-align:right;
+    margin:0;
+  }
+
+  /* main split */
+  .board{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+    gap:0;
+    border-bottom:1px solid var(--ink);
+  }
+  .col-left{
+    padding:44px 44px 44px 0;
+    border-right:1px solid var(--rule);
+  }
+  .col-right{
+    padding:44px 0 44px 44px;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:10.5px;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 20px;
+  }
+
+  /* fields */
+  .range{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:end;
+    gap:14px;
+  }
+  .field label{
+    display:block;
+    font-family:var(--mono);
+    font-size:10.5px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:7px;
+  }
+  .field input{
+    width:100%;
+    font-family:var(--mono);
+    font-size:26px;
+    font-variant-numeric:tabular-nums;
+    color:var(--ink);
+    background:transparent;
+    border:0;
+    border-bottom:2px solid var(--ink);
+    border-radius:0;
+    padding:6px 2px 8px;
+    outline:none;
+    transition:border-color .15s;
+  }
+  .field input:focus{border-bottom-color:var(--accent)}
+  .field input::-webkit-outer-spin-button,
+  .field input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .field input[type=number]{-moz-appearance:textfield;appearance:textfield}
+  .dash{
+    font-family:var(--mono);
+    font-size:26px;
+    color:var(--ink-soft);
+    padding-bottom:14px;
+  }
+
+  /* generate */
+  .go{
+    margin-top:38px;
+    display:flex;
+    align-items:center;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  button#roll{
+    font-family:var(--mono);
+    font-size:13px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--accent-ink);
+    background:var(--accent);
+    border:1px solid var(--accent);
+    padding:16px 30px;
+    cursor:pointer;
+    transition:background .15s,color .15s;
+  }
+  button#roll:hover{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  button#roll:active{transform:translateY(1px)}
+  button#roll:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .pool{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:.04em;
+    color:var(--ink-soft);
+  }
+  .pool b{color:var(--ink);font-weight:600}
+
+  /* result panel */
+  .result-label{
+    font-family:var(--mono);
+    font-size:10.5px;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 6px;
+  }
+  .result{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    min-height:190px;
+    border-top:1px solid var(--ink);
+    border-bottom:1px solid var(--ink);
+    margin-top:12px;
+    overflow:hidden;
+  }
+  #out{
+    font-family:var(--mono);
+    font-variant-numeric:tabular-nums;
+    font-weight:600;
+    font-size:clamp(64px,15vw,132px);
+    line-height:.92;
+    letter-spacing:-.05em;
+    color:var(--ink);
+    word-break:break-all;
+    text-align:right;
+    width:100%;
+    padding:14px 0 10px;
+  }
+  #out.is-empty{color:var(--rule);font-size:clamp(40px,7vw,64px);letter-spacing:.02em}
+  #out.is-drawing{opacity:.42}
+  .result-note{
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--ink-soft);
+    margin:10px 0 0;
+    min-height:17px;
+  }
+  .result-note.bad{color:var(--accent)}
+
+  /* advanced */
+  .advanced{
+    margin-top:40px;
+    border-top:1px solid var(--ink);
+  }
+  .advanced > summary{
+    list-style:none;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    padding:18px 0;
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--ink);
+  }
+  .advanced > summary::-webkit-details-marker{display:none}
+  .advanced > summary:hover{color:var(--accent)}
+  .advanced > summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .chev{
+    font-family:var(--mono);
+    font-size:15px;
+    line-height:1;
+    transition:transform .18s;
+    color:var(--ink-soft);
+  }
+  .advanced[open] .chev{transform:rotate(45deg)}
+  .adv-body{
+    padding:4px 0 30px;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:32px;
+  }
+  .adv-body h3{
+    font-family:var(--mono);
+    font-size:10.5px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    font-weight:400;
+    margin:0 0 10px;
+  }
+  .adv-body p{
+    margin:0 0 12px;
+    font-size:14.5px;
+    color:var(--ink-soft);
+    max-width:34em;
+  }
+  #excl{
+    width:100%;
+    min-height:86px;
+    resize:vertical;
+    font-family:var(--mono);
+    font-size:15px;
+    line-height:1.6;
+    color:var(--ink);
+    background:var(--paper-2);
+    border:1px solid var(--rule);
+    border-radius:0;
+    padding:11px 12px;
+    outline:none;
+    transition:border-color .15s;
+  }
+  #excl:focus{border-color:var(--accent)}
+  .chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:12px;
+    min-height:26px;
+  }
+  .chip{
+    font-family:var(--mono);
+    font-size:11.5px;
+    font-variant-numeric:tabular-nums;
+    color:var(--paper);
+    background:var(--ink);
+    border:0;
+    padding:4px 6px 4px 9px;
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    cursor:pointer;
+  }
+  .chip:hover{background:var(--accent)}
+  .chip span{opacity:.6;font-size:10px}
+  .chip.off{background:transparent;color:var(--ink-soft);border:1px dashed var(--rule);cursor:default}
+  .chip.off:hover{background:transparent;color:var(--ink-soft)}
+  .hint{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-top:10px;
+    letter-spacing:.02em;
+  }
+
+  /* history */
+  .hist{
+    margin-top:8px;
+    border-top:1px solid var(--rule);
+    padding-top:16px;
+  }
+  .hist ol{
+    list-style:none;
+    margin:0;
+    padding:0;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    font-family:var(--mono);
+    font-size:12.5px;
+    font-variant-numeric:tabular-nums;
+  }
+  .hist li{
+    color:var(--ink-soft);
+    padding:3px 8px;
+    border:1px solid var(--rule);
+  }
+  .hist li:first-child{color:var(--ink);border-color:var(--ink)}
+  .hist .none{font-family:var(--mono);font-size:11.5px;color:var(--ink-soft)}
+
+  footer{
+    display:flex;
+    justify-content:space-between;
+    gap:24px;
+    flex-wrap:wrap;
+    padding:20px 0 0;
+    font-family:var(--mono);
+    font-size:10.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  footer a{color:var(--ink-soft);text-decoration:none;border-bottom:1px solid var(--rule)}
+  footer a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+
+  @media (max-width:860px){
+    .wrap{padding:0 20px 72px}
+    .board{grid-template-columns:1fr}
+    .col-left{padding:32px 0;border-right:0;border-bottom:1px solid var(--rule)}
+    .col-right{padding:32px 0}
+    .result{min-height:150px;justify-content:flex-start}
+    #out{text-align:left}
+    .adv-body{grid-template-columns:1fr;gap:24px}
+    header{flex-direction:column;align-items:flex-start;gap:10px}
+    .tagline{text-align:left}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1 class="wordmark">Best<em>NB</em></h1>
+    <p class="tagline">Uniform random integer<br>no accounts · no tracking</p>
+  </header>
+
+  <main class="board">
+    <section class="col-left" aria-labelledby="setup-h">
+      <p class="eyebrow" id="setup-h">1 — Set the range</p>
+
+      <div class="range">
+        <div class="field">
+          <label for="min">Minimum</label>
+          <input id="min" type="number" inputmode="numeric" value="1" step="1" autocomplete="off">
+        </div>
+        <div class="dash" aria-hidden="true">→</div>
+        <div class="field">
+          <label for="max">Maximum</label>
+          <input id="max" type="number" inputmode="numeric" value="100" step="1" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="go">
+        <button id="roll" type="button">Draw a number</button>
+        <span class="pool" id="pool" aria-live="polite"></span>
+      </div>
+
+      <details class="advanced">
+        <summary>
+          <span>2 — Advanced · exclude numbers</span>
+          <span class="chev" aria-hidden="true">+</span>
+        </summary>
+        <div class="adv-body">
+          <div>
+            <h3>Excluded numbers</h3>
+            <p>Type any numbers you never want drawn. Separate them with commas, spaces, or new lines. Values outside your range are ignored.</p>
+            <textarea id="excl" spellcheck="false" placeholder="e.g. 6, 52, 47, 23" aria-label="Numbers to exclude"></textarea>
+            <div class="chips" id="chips"></div>
+            <div class="hint" id="exclhint"></div>
+          </div>
+          <div>
+            <h3>How the draw works</h3>
+            <p>Every integer between your minimum and maximum gets exactly the same chance, except the ones you exclude. Bias-free, using your browser's cryptographic random source. Nothing leaves this page.</p>
+            <div class="hist">
+              <h3>Recent draws</h3>
+              <ol id="hist"><li class="none">Nothing drawn yet</li></ol>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="col-right" aria-labelledby="result-h">
+      <p class="result-label" id="result-h">Result</p>
+      <div class="result">
+        <div id="out" class="is-empty" role="status" aria-live="polite">—</div>
+      </div>
+      <p class="result-note" id="note"></p>
+    </section>
+  </main>
+
+  <footer>
+    <span>BestNB · single-file random number generator</span>
+    <a href="#setup-h">Back to range</a>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var $min   = document.getElementById("min");
+  var $max   = document.getElementById("max");
+  var $excl  = document.getElementById("excl");
+  var $chips = document.getElementById("chips");
+  var $hint  = document.getElementById("exclhint");
+  var $pool  = document.getElementById("pool");
+  var $out   = document.getElementById("out");
+  var $note  = document.getElementById("note");
+  var $hist  = document.getElementById("hist");
+  var $roll  = document.getElementById("roll");
+
+  var history = [];
+  var MAX_HIST = 8;
+
+  /* ---- helpers ---------------------------------------------------- */
+
+  function isInt(s) {
+    return /^[+-]?\d+$/.test(String(s).trim());
+  }
+
+  // Parse a free-form string of numbers into a sorted unique integer array.
+  function parseNumbers(raw) {
+    var found = String(raw).match(/-?\d+/g) || [];
+    var seen = Object.create(null);
+    var out = [];
+    for (var i = 0; i < found.length; i++) {
+      var n = parseInt(found[i], 10);
+      if (!isFinite(n)) continue;
+      if (seen[n]) continue;
+      seen[n] = true;
+      out.push(n);
+    }
+    out.sort(function (a, b) { return a - b; });
+    return out;
+  }
+
+  function readRange() {
+    var minOk = isInt($min.value);
+    var maxOk = isInt($max.value);
+    if (!minOk || !maxOk) {
+      return { ok: false, msg: "Minimum and maximum must both be whole numbers." };
+    }
+    var lo = parseInt($min.value, 10);
+    var hi = parseInt($max.value, 10);
+    if (lo > hi) {
+      return { ok: false, msg: "Minimum is larger than maximum — swap them." };
+    }
+    return { ok: true, lo: lo, hi: hi };
+  }
+
+  // Unbiased integer in [0, n-1] using rejection sampling.
+  function randBelow(n) {
+    if (n <= 0) return 0;
+    var range = 4294967296;                  // 2^32
+    var limit = range - (range % n);         // largest multiple of n
+    var buf = new Uint32Array(1);
+    var cryptoObj = window.crypto || window.msCrypto;
+    if (!cryptoObj || !cryptoObj.getRandomValues) {
+      // Fallback only if no crypto available at all.
+      return Math.floor(Math.random() * n);
+    }
+    var x;
+    do { cryptoObj.getRandomValues(buf); x = buf[0]; } while (x >= limit);
+    return x % n;
+  }
+
+  /* ---- state derivation ------------------------------------------- */
+
+  function computePool() {
+    var r = readRange();
+    var raw = parseNumbers($excl.value);
+    var excludedInRange = [];
+    var excludedOutOfRange = [];
+    var set = Object.create(null);
+
+    if (r.ok) {
+      for (var i = 0; i < raw.length; i++) {
+        if (raw[i] >= r.lo && raw[i] <= r.hi) {
+          excludedInRange.push(raw[i]);
+          set[raw[i]] = true;
+        } else {
+          excludedOutOfRange.push(raw[i]);
+        }
+      }
+    } else {
+      excludedOutOfRange = raw;
+    }
+
+    var total = r.ok ? (r.hi - r.lo + 1) : 0;
+    var available = total - excludedInRange.length;
+
+    return {
+      range: r,
+      raw: raw,
+      excluded: excludedInRange,
+      outside: excludedOutOfRange,
+      total: total,
+      available: available
+    };
+  }
+
+  function renderChips(p) {
+    $chips.textContent = "";
+    p.excluded.forEach(function (n) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.title = "Remove " + n + " from exclusions";
+      b.appendChild(document.createTextNode(String(n)));
+      var x = document.createElement("span");
+      x.textContent = "✕";
+      b.appendChild(x);
+      b.addEventListener("click", function () {
+        removeExclusion(n);
+      });
+      $chips.appendChild(b);
+    });
+    p.outside.forEach(function (n) {
+      var d = document.createElement("span");
+      d.className = "chip off";
+      d.textContent = String(n);
+      d.title = "Outside the current range — ignored";
+      $chips.appendChild(d);
+    });
+  }
+
+  function removeExclusion(n) {
+    var keep = parseNumbers($excl.value).filter(function (v) { return v !== n; });
+    $excl.value = keep.join(", ");
+    update();
+  }
+
+  function renderPool(p) {
+    if (!p.range.ok) {
+      $pool.textContent = "";
+      return;
+    }
+    var bits = [];
+    bits.push("<b>" + p.available.toLocaleString() + "</b> of " + p.total.toLocaleString() + " numbers available");
+    $pool.innerHTML = bits.join(" ");
+  }
+
+  function renderHint(p) {
+    if (!p.range.ok) { $hint.textContent = ""; return; }
+    if (p.available <= 0) {
+      $hint.textContent = "Every number in this range is excluded. Remove one to draw.";
+      return;
+    }
+    if (p.excluded.length) {
+      $hint.textContent = p.excluded.length + " excluded · " + p.available + " left to pick from";
+    } else {
+      $hint.textContent = "No exclusions set";
+    }
+  }
+
+  function renderHistory() {
+    $hist.textContent = "";
+    if (!history.length) {
+      var li = document.createElement("li");
+      li.className = "none";
+      li.textContent = "Nothing drawn yet";
+      $hist.appendChild(li);
+      return;
+    }
+    history.forEach(function (v) {
+      var li = document.createElement("li");
+      li.textContent = String(v);
+      $hist.appendChild(li);
+    });
+  }
+
+  function setNote(msg, bad) {
+    $note.textContent = msg || "";
+    $note.className = "result-note" + (bad ? " bad" : "");
+  }
+
+  function update() {
+    var p = computePool();
+    renderChips(p);
+    renderPool(p);
+    renderHint(p);
+
+    if (!p.range.ok) {
+      setNote(p.range.msg, true);
+      $roll.disabled = false;
+      return;
+    }
+    if (p.available <= 0) {
+      setNote("No numbers left — every value in the range is excluded.", true);
+      return;
+    }
+    setNote(
+      "Range " + p.range.lo + "–" + p.range.hi +
+      (p.excluded.length ? " · " + p.excluded.length + " excluded" : ""),
+      false
+    );
+  }
+
+  /* ---- the draw ---------------------------------------------------- */
+
+  function draw() {
+    var p = computePool();
+
+    if (!p.range.ok) {
+      setNote(p.range.msg, true);
+      $out.className = "is-empty";
+      $out.textContent = "—";
+      ($min.value.trim() === "" ? $min : $max).focus();
+      return;
+    }
+    if (p.available <= 0) {
+      setNote("Nothing to draw — every number in " + p.range.lo + "–" + p.range.hi + " is excluded.", true);
+      return;
+    }
+
+    // Pick the k-th available number, where k is uniform over the pool size.
+    var set = Object.create(null);
+    for (var i = 0; i < p.excluded.length; i++) set[p.excluded[i]] = true;
+
+    var k = randBelow(p.available);
+    var value = p.range.lo;
+    var walked = 0;
+    while (true) {
+      if (!set[value]) {
+        if (walked === k) break;
+        walked++;
+      }
+      value++;
+    }
+
+    $out.className = "is-drawing";
+    var shown = String(value);
+
+    // Brief scramble so a repeated value still reads as a new draw.
+    var ticks = 0;
+    var timer = setInterval(function () {
+      ticks++;
+      if (ticks >= 3) {
+        clearInterval(timer);
+        $out.textContent = shown;
+        $out.className = "";
+        return;
+      }
+      var fake = p.range.lo + randBelow(p.available);
+      // nudge the placeholder into the pool range for display only
+      var v = p.range.lo;
+      var w = 0;
+      var target = fake % p.available;
+      while (true) {
+        if (!set[v]) { if (w === target) break; w++; }
+        v++;
+      }
+      $out.textContent = String(v);
+    }, 45);
+
+    history.unshift(value);
+    if (history.length > MAX_HIST) history.length = MAX_HIST;
+    renderHistory();
+    setNote("Drawn from " + p.available.toLocaleString() + " possible values.", false);
+  }
+
+  /* ---- wiring ------------------------------------------------------ */
+
+  $roll.addEventListener("click", draw);
+
+  [$min, $max, $excl].forEach(function (el) {
+    el.addEventListener("input", update);
+    el.addEventListener("change", update);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    var t = e.target;
+    if (t && t.tagName === "TEXTAREA") {
+      // Enter inside the exclusions box adds a newline; Cmd/Ctrl+Enter draws.
+      if (e.metaKey || e.ctrlKey) { e.preventDefault(); draw(); }
+      return;
+    }
+    e.preventDefault();
+    draw();
+  });
+
+  update();
+  renderHistory();
+  $min.focus();
+  $min.select();
+})();
+</script>
+</body>
+</html>
